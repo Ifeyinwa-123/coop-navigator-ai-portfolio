@@ -18,7 +18,10 @@ export default function Home() {
           </svg>
           Co-op Navigator AI
         </div>
-        <Health />
+        <div className="flex flex-wrap items-center gap-5">
+          <Health />
+          <a className="rounded-full bg-[#123733] px-5 py-2 font-semibold text-white hover:bg-teal-800" href="/dashboard">My applications</a>
+        </div>
       </header>
       <main>
         <section className="grid items-center gap-10 py-14 md:grid-cols-[1.4fr_1fr] md:py-24">

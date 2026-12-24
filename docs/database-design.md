@@ -1,6 +1,6 @@
 # PostgreSQL and pgvector
 
-Use Supabase PostgreSQL with the vector extension and a private application schema excluded from the Data API. Put future migrations in `apps/api/migrations`. Use a restricted login through a server-side PostgreSQL driver. No Storage bucket is needed because original PDFs are discarded.
+The tracker uses public.applications in the Supabase Data API. See [the migration](../apps/api/migrations/0001_applications.sql). Other tables and pgvector are future designs for a private schema. Only tracker access is enabled by this migration.
 
 ## Ownership
 
@@ -23,9 +23,24 @@ Every application table has `id uuid` primary key, `user_id uuid` referencing `a
 
 ## Access policy
 
-Use a runtime login that cannot own tables, bypass RLS, assume privileged roles or modify policies. Revoke schema and table access from PUBLIC, anon and authenticated. Grant the runtime only schema usage, select/insert on all five tables, deletes on documents, conversations and applications, and updates to conversation version and phase and the eight editable application fields. Enable and force row-level security on all five tables.
+FastAPI validates the bearer token using Supabase Auth and forwards that token with the publishable key to PostgREST. PostgreSQL derives user_id from auth.uid(). The authenticated role can select and delete its own rows and insert or update only the eight editable columns. Owner policies enforce both current and proposed ownership. Anonymous sign-ins are excluded by an additional restrictive policy. The anon role receives no table privileges. No service-role key or custom identity setting is used.
 
-For each explicit transaction, set `app.user_id` transaction-locally via parameterized `set_config` with the verified UUID. Apply both USING and WITH CHECK policies comparing user_id to `nullif(current_setting('app.user_id', true), '')::uuid`. Missing or cleared context matches no rows. Also filter by owner in application queries. Never use session-wide settings on pooled connections. Only the trusted API can establish this context. No client or model can submit SQL.
+## Direct policy checks
+
+After approval and migration, use only the two test accounts and synthetic entries from the [integration procedure](../README.md#two-account-integration-procedure). In the Supabase SQL Editor run the following transaction with B’s test user UUID and A’s application UUID substituted. Ensure the first query returns only B’s rows and both mutations return no rows. Repeat with the accounts swapped. Roll back any open transaction on error.
+
+```sql
+begin;
+set local role authenticated;
+select set_config('request.jwt.claims',
+  '{"sub":"B_TEST_USER_UUID","role":"authenticated","is_anonymous":false}', true);
+select id from public.applications;
+update public.applications set notes = 'synthetic' where id = 'A_APPLICATION_UUID' returning id;
+delete from public.applications where id = 'A_APPLICATION_UUID' returning id;
+rollback;
+```
+
+Repeat in a separate transaction with role anon and no claims. Expect SELECT permission denied. Roll back after the expected error. These checks exercise SQL policies independently of the API. They do not verify gateway JWT validation.
 
 ## Consistency and search
 
