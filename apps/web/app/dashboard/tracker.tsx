@@ -1,0 +1,206 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+
+const statuses = ["saved", "applied", "interviewing", "offered", "rejected", "withdrawn", "accepted"] as const;
+type Application = {
+  id: string;
+  company: string;
+  position: string;
+  job_description: string;
+  source_url: string | null;
+  application_deadline: string | null;
+  status: (typeof statuses)[number];
+  interview_date: string | null;
+  notes: string | null;
+};
+type Page = { items: Application[]; next_cursor: string | null };
+type Props = { token: string; base: string };
+
+const field = "mt-2 w-full rounded-xl border border-black/20 bg-white p-3";
+const button = "rounded-full bg-[#123733] px-5 py-3 font-semibold text-white hover:bg-teal-800 disabled:opacity-50";
+const link = "font-semibold text-teal-800 underline underline-offset-4 disabled:opacity-50";
+
+function localTime(value?: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+async function request({ base, token }: Props, path: string, options: RequestInit = {}) {
+  const response = await fetch(base + "/api/v1/applications" + path, {
+    ...options, cache: "no-store",
+    headers: {
+      Authorization: "Bearer " + token,
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+    },
+  });
+  if (!response.ok) {
+    const messages: Record<number, string> = {
+      401: "Your session expired. Please sign out and sign in again.",
+      404: "This application is unavailable. Refresh your list.",
+      422: "Check the required fields, dates and HTTPS source URL.",
+    };
+    throw new Error(messages[response.status] || "The request failed. Please try again.");
+  }
+  return response;
+}
+
+function errorText(value: unknown) {
+  return value instanceof Error && !(value instanceof TypeError)
+    ? value.message : "Unable to reach the API. Please try again.";
+}
+
+export default function Tracker({ token, base }: Props) {
+  const [page, setPage] = useState<Page | null>(null);
+  const [cursors, setCursors] = useState<string[]>([""]);
+  const [reload, setReload] = useState(0);
+  const [editing, setEditing] = useState<Application | null>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const cursor = cursors[cursors.length - 1];
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const query = new URLSearchParams({ limit: "20" });
+        if (cursor) query.set("cursor", cursor);
+        const response = await request({ base, token }, "?" + query, { signal: controller.signal });
+        const result: Page = await response.json();
+        if (!controller.signal.aborted) { setPage(result); setError(""); }
+      } catch (failure) {
+        if (!controller.signal.aborted) { setPage(null); setError(errorText(failure)); }
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [base, token, cursor, reload]);
+
+  function refresh() {
+    setPage(null);
+    setError("");
+    setCursors([""]);
+    setReload((value) => value + 1);
+  }
+
+  async function change(method: "POST" | "PATCH" | "DELETE", id?: string, body?: string) {
+    setBusy(true);
+    setError("");
+    try {
+      await request({ token, base }, id ? "/" + encodeURIComponent(id) : "", { method, body });
+      setEditing(undefined);
+      refresh();
+    } catch (failure) {
+      setError(errorText(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const text = (name: string) => String(form.get(name) ?? "").trim();
+    const interview = text("interview_date");
+    const body = {
+      company: text("company"), position: text("position"),
+      job_description: text("job_description"),
+      source_url: text("source_url") || null,
+      application_deadline: text("application_deadline") || null,
+      status: text("status"),
+      interview_date: interview ? new Date(interview).toISOString() : null,
+      notes: text("notes") || null,
+    };
+    void change(editing ? "PATCH" : "POST", editing?.id, JSON.stringify(body));
+  }
+
+  const locked = busy || editing !== undefined;
+  return (
+    <section className="mt-8">
+      <div className="flex flex-wrap items-center gap-5">
+        <button className={button} disabled={locked} onClick={() => { setEditing(null); setError(""); }}>
+          Add application
+        </button>
+        <button className={link} disabled={locked} onClick={refresh}>Refresh</button>
+      </div>
+      {error && <p role="alert" className="mt-5 text-red-800">{error}</p>}
+      {editing !== undefined && (
+        <form key={editing?.id ?? "new"} onSubmit={save}
+          className="mt-7 grid gap-5 rounded-3xl border border-black/10 bg-white p-6 sm:grid-cols-2">
+          <h2 className="text-2xl font-semibold sm:col-span-2">{editing ? "Edit application" : "New application"}</h2>
+          <label>Company<input name="company" className={field} required maxLength={150} defaultValue={editing?.company} /></label>
+          <label>Position<input name="position" className={field} required maxLength={150} defaultValue={editing?.position} /></label>
+          <label className="sm:col-span-2">Job description
+            <textarea name="job_description" className={field} rows={5} required maxLength={8000} defaultValue={editing?.job_description} />
+          </label>
+          <label>Source URL (HTTPS)
+            <input type="url" name="source_url" className={field} maxLength={2048} pattern="https://.+" defaultValue={editing?.source_url ?? ""} />
+          </label>
+          <label>Status
+            <select name="status" className={field} defaultValue={editing?.status ?? "saved"}>
+              {statuses.map((status) => <option key={status} value={status}>{status[0].toUpperCase() + status.slice(1)}</option>)}
+            </select>
+          </label>
+          <label>Application deadline (New York)
+            <input name="application_deadline" type="date" className={field} defaultValue={editing?.application_deadline ?? ""} />
+          </label>
+          <label>Interview (local time)
+            <input name="interview_date" type="datetime-local" className={field} defaultValue={localTime(editing?.interview_date)} />
+          </label>
+          <label className="sm:col-span-2">Notes
+            <textarea name="notes" className={field} rows={3} maxLength={4000} defaultValue={editing?.notes ?? ""} />
+          </label>
+          <div className="flex gap-5 sm:col-span-2">
+            <button className={button} disabled={busy}>{busy ? "Saving…" : "Save application"}</button>
+            <button type="button" className={link} disabled={busy} onClick={() => { setEditing(undefined); setError(""); }}>Cancel</button>
+          </div>
+        </form>
+      )}
+      {!page && !error && <p className="mt-6" role="status">Loading applications…</p>}
+      {page && <>
+        {!page.items.length && <p className="mt-6 text-slate-600">No applications here yet. Add a co-op or internship posting to get started.</p>}
+        <ul className="mt-7 grid gap-4">
+          {page.items.map((item) => (
+            <li key={item.id} className="min-w-0 rounded-3xl border border-black/10 bg-white p-6">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 wrap-anywhere">
+                  <h2 className="text-xl font-semibold">{item.position}</h2>
+                  <p>{item.company}</p>
+                </div>
+                <span className="rounded-full bg-teal-50 px-4 py-2 text-sm font-semibold capitalize text-teal-900">{item.status}</span>
+              </div>
+              <div className="mt-4 text-sm text-slate-600">
+                {item.application_deadline && <p>Deadline · {item.application_deadline}</p>}
+                {item.interview_date && <p>Interview · {new Date(item.interview_date).toLocaleString()}</p>}
+              </div>
+              <details className="mt-4">
+                <summary className="cursor-pointer font-medium">Application details</summary>
+                <p className="mt-3 wrap-anywhere whitespace-pre-wrap">{item.job_description}</p>
+                {item.source_url && <p className="mt-3 break-all">Source · {item.source_url}</p>}
+                {item.notes && <p className="mt-3 wrap-anywhere whitespace-pre-wrap">Notes · {item.notes}</p>}
+              </details>
+              <div className="mt-5 flex gap-5">
+                <button className={link} disabled={locked} onClick={() => { setEditing(item); setError(""); window.scrollTo(0, 0); }}>Edit</button>
+                <button className="font-semibold text-red-800 underline underline-offset-4 disabled:opacity-50"
+                  disabled={locked} onClick={() => {
+                    if (window.confirm("Delete " + item.position + " at " + item.company + "?")) void change("DELETE", item.id);
+                  }}>Delete</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-6 flex gap-6">
+          {cursors.length > 1 && <button className={link} disabled={locked} onClick={() => {
+            setPage(null);
+            setCursors((values) => values.slice(0, -1));
+          }}>Previous</button>}
+          {page.next_cursor && <button className={link} disabled={locked} onClick={() => {
+            const next = page.next_cursor;
+            if (next) { setPage(null); setCursors((values) => [...values, next]); }
+          }}>Next</button>}
+        </div>
+      </>}
+    </section>
+  );
+}

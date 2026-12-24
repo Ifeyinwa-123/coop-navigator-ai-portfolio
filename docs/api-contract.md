@@ -1,10 +1,11 @@
 # FastAPI contract
 
-All paths below use `/api/v1`. Only health is public. Send `Authorization: Bearer <Supabase access token>`. Sign-up, login, refresh and logout use Supabase Auth directly. Use JSON except multipart upload and empty 204 responses. Reject unknown request fields including owner IDs. IDs are UUID strings, timestamps are UTC ISO 8601 and field names use snake_case.
+Health, me and applications are implemented. Documents and conversations remain planned. All paths below use `/api/v1`. Only health is public. Send `Authorization: Bearer <Supabase access token>`. Sign-up, login, refresh and logout use Supabase Auth directly. Use JSON except multipart upload and empty 204 responses. Reject unknown request fields including owner IDs. IDs are UUID strings, timestamps are UTC ISO 8601 and field names use snake_case.
 
 | Method and path | Input | Success |
 | --- | --- | --- |
 | GET /health | None | 200 `{"status":"ok"}` for process liveness |
+| GET /me | None | 200 verified user with id and email |
 | POST /applications | Application input | 201 Application |
 | GET /applications | List parameters | 200 Page of Application |
 | GET /applications/{id} | None | 200 Application |

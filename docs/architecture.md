@@ -15,7 +15,7 @@ Use one managed Next.js deployment and one long-running managed Python service w
 | --- | --- |
 | Next.js | Supabase Auth session, tracker CRUD, application and document pickers, conversation list, mode selector, rendered plain text and citation labels |
 | FastAPI | Verify identity, enforce limits, parse PDFs, run the graph and control database transactions |
-| Supabase | Email/password Auth and private PostgreSQL tables with pgvector |
+| Supabase | Email/password Auth and RLS-protected PostgreSQL tables with pgvector |
 | OpenAI | Embed extracted text and queries, route ambiguous turns and generate structured answers |
 
 Only the Supabase URL, publishable key and API base URL belong in public web configuration. Keep database credentials and OpenAI key server-side. Configure model IDs, allowed origins and upload switch on the API. Use separate migration credentials outside the runtime.
@@ -23,7 +23,7 @@ Only the Supabase URL, publishable key and API base URL belong in public web con
 ## Request paths
 
 1. The web app signs in through Supabase. FastAPI validates each bearer token with Supabase Auth's user lookup. Reject invalid tokens and fail closed on service outage. Derive identity from the returned user. Refresh expired sessions through the web client.
-2. Start each database transaction with the verified identity using the [database policy](database-design.md). Keep application tables outside exposed Data API schemas. This prevents direct client writes that skip validation or upload controls.
+2. FastAPI calls the Supabase Data API with the publishable key and the verified user bearer token. The [tracker policy](database-design.md) enforces ownership even for direct requests. Keep future document and chat tables private. Steps 3–5 describe future workflows.
 3. For uploads, check the server switch before parsing. Validate bounded input, extract and embed in memory, then commit the document and all chunks together. Discard source bytes on success or failure. The UI shows pending during this single request.
 4. For chat, read owned context, run [LangGraph](agents.md) and save both messages together. Keep external calls outside transactions. Recheck ownership, selected documents, selected application revisions and thread version at commit. Return a conflict for a stale thread or changed posting. On an uncertain network result reload history before retrying.
 5. Delete via owner-scoped database cascades. Prior messages can retain quotations and source metadata and application details. To remove them, delete the conversation as well.
