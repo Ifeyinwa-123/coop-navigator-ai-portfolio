@@ -7,7 +7,7 @@ Read [release criteria](docs/requirements.md) and the relevant design documents 
 - Maintain [API](docs/api-contract.md), [database](docs/database-design.md) and [agent](docs/agents.md) contracts together. Document deliberate changes and migration effects.
 - Derive identity from verified Supabase sessions. Use the restricted database role and transaction-local identity for every application query. Never trust owner IDs from clients or models.
 - Use synthetic fixtures. Keep real uploads disabled until the [isolation gate](docs/requirements.md#isolation-gate) passes in the target environment. Repeat after auth, database policy or retrieval changes.
-- For future implementation, run applicable web type checks, lint, build, API tests and integration tests against a disposable database. Test both allowed and denied access. Mock OpenAI by default. Report checks run, failures and anything unverified. No test scripts exist yet.
+- For future implementation, run applicable web type checks, lint, build, API tests and integration tests against a disposable database. Test both allowed and denied access. Mock OpenAI by default. Report checks run, failures and anything unverified. See README.md for local Pytest, lint and build commands.
 - Keep the two-week scope. Avoid introducing queues, streaming, Docker, scraping or application submission during the pilot.
 
 ## Product boundaries

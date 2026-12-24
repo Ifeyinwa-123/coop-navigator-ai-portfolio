@@ -1,0 +1,35 @@
+# Local configuration and keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Web dependencies and generated files
+node_modules/
+.next/
+out/
+dist/
+next-env.d.ts
+*.tsbuildinfo
+*.log
+coverage/
+
+# Python environments and test output
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+.mypy_cache/
+
+# Local tools
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

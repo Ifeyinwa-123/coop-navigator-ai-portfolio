@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+body {
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: #f7f8f3;
+  color: #123733;
+}
+
+::selection { background: #c2f4b1; }
+
+:focus-visible {
+  outline: 3px solid #087469;
+  outline-offset: 5px;
+}
