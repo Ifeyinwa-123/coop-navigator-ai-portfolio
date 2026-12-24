@@ -1,0 +1,43 @@
+# System architecture
+
+## Product and execution paths
+
+The pilot serves university co-op and internship applicants only. A simple list and edit form track applications without model calls. Students enter postings manually and choose records for each turn. The tracker remains usable during an OpenAI outage.
+
+- A simple question goes through the coordinator to one specialist. Career compares résumé evidence to job requirements and suggests edits. Interview runs technical or behavioural practice. Application ranks selected opportunities and recommends next actions.
+- Explicit review runs Career → Interview → Application once for one saved posting and one résumé. Typed findings connect the stages. FastAPI returns a single validated answer or an error. The [graph contract](agents.md) defines limits and failures. No route submits applications or edits the tracker.
+
+## Deployment
+
+Use one managed Next.js deployment and one long-running managed Python service with native builds. Proposed hosts are Vercel and Render, subject to budget and timeout checks. Place the API near Supabase PostgreSQL. Use HTTPS, separate test and pilot configuration and an explicit allowlist of web origins. Browser uploads go straight to FastAPI.
+
+| Boundary | Responsibility |
+| --- | --- |
+| Next.js | Supabase Auth session, tracker CRUD, application and document pickers, conversation list, mode selector, rendered plain text and citation labels |
+| FastAPI | Verify identity, enforce limits, parse PDFs, run the graph and control database transactions |
+| Supabase | Email/password Auth and private PostgreSQL tables with pgvector |
+| OpenAI | Embed extracted text and queries, route ambiguous turns and generate structured answers |
+
+Only the Supabase URL, publishable key and API base URL belong in public web configuration. Keep database credentials and OpenAI key server-side. Configure model IDs, allowed origins and upload switch on the API. Use separate migration credentials outside the runtime.
+
+## Request paths
+
+1. The web app signs in through Supabase. FastAPI validates each bearer token with Supabase Auth's user lookup. Reject invalid tokens and fail closed on service outage. Derive identity from the returned user. Refresh expired sessions through the web client.
+2. Start each database transaction with the verified identity using the [database policy](database-design.md). Keep application tables outside exposed Data API schemas. This prevents direct client writes that skip validation or upload controls.
+3. For uploads, check the server switch before parsing. Validate bounded input, extract and embed in memory, then commit the document and all chunks together. Discard source bytes on success or failure. The UI shows pending during this single request.
+4. For chat, read owned context, run [LangGraph](agents.md) and save both messages together. Keep external calls outside transactions. Recheck ownership, selected documents, selected application revisions and thread version at commit. Return a conflict for a stale thread or changed posting. On an uncertain network result reload history before retrying.
+5. Delete via owner-scoped database cascades. Prior messages can retain quotations and source metadata and application details. To remove them, delete the conversation as well.
+
+## Operations and privacy
+
+Use a single API process with per-user in-memory throttling for the pilot. Counters reset on restart. Apply request deadlines and bound PDF parser resources. Log request ID, route template, status, duration and token counts only. Disable body logging and prompt tracing. Never log credentials, filenames, prompts, excerpts or answers.
+
+Before upload and first chat, disclose that selected role details, extracted text, questions and relevant history may go to OpenAI and that Supabase stores application records, extracted chunks, vectors and chat history. Proposed application retention is until deletion. Confirm institutional approval, provider retention and backup handling before real student use.
+
+Deploy migrations first, then API with uploads disabled, then web. Verify health, sign-in and the [release gates](requirements.md). If checks fail, disable uploads and restrict access to testers. For suspected disclosure take the affected API offline pending investigation.
+
+## Decisions still needed
+
+Confirm hosting accounts, region, spending ceiling, chat model access, email confirmation redirects and provider timeouts. Test representative PDFs and reduce caps if synchronous requests exceed host limits. Confirm privacy wording and retention before launch.
+
+Implementation references include [Supabase JWT verification](https://supabase.com/docs/guides/auth/jwts) and [PostgreSQL row security in Supabase](https://supabase.com/docs/guides/database/postgres/row-level-security).
