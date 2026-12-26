@@ -21,9 +21,9 @@ type Application = {
 type Page = { items: Application[]; next_cursor: string | null };
 type Props = { token: string; base: string };
 
-const field = "mt-2 w-full rounded-xl border border-black/20 bg-white p-3";
-const button = "rounded-full bg-[#123733] px-5 py-3 font-semibold text-white hover:bg-teal-800 disabled:opacity-50";
-const link = "font-semibold text-teal-800 underline underline-offset-4 disabled:opacity-50";
+const field = "mt-2 w-full rounded-xl border border-field bg-white p-3";
+const button = "rounded-full bg-royal shadow-sm px-5 py-3 font-semibold text-white hover:bg-navy disabled:opacity-50";
+const link = "font-semibold text-navy underline underline-offset-4 disabled:opacity-50";
 
 function localTime(value?: string | null) {
   if (!value) return "";
@@ -127,7 +127,7 @@ export default function Tracker({ token, base }: Props) {
   return (
     <section className="mt-6 grid items-start gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
       <aside className="grid min-w-0 gap-4">
-        <nav aria-label="Applications" className="rounded-3xl border border-black/10 bg-white p-5">
+        <nav aria-label="Applications" className="rounded-3xl border border-line bg-white shadow-panel p-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-semibold">Applications</h2>
             <button className={link + " text-sm"} disabled={locked} onClick={refresh}>Refresh</button>
@@ -138,11 +138,11 @@ export default function Tracker({ token, base }: Props) {
           {page && <ul className="mt-4 grid max-h-64 gap-2 overflow-y-auto p-1">
             {page.items.map(entry => (
               <li key={entry.id} className="min-w-0">
-                <button className="w-full rounded-xl border border-transparent p-3 text-left text-sm wrap-anywhere hover:bg-teal-50 aria-current:border-teal-700 aria-current:bg-[#edf9e9]"
+                <button className="w-full rounded-xl border border-transparent p-3 text-left text-sm wrap-anywhere hover:bg-wash aria-current:border-royal aria-current:bg-wash aria-current:text-navy"
                   aria-current={entry.id === item?.id ? "true" : undefined} disabled={locked}
                   onClick={() => setActiveId(entry.id)}>
                   <strong className="block">{entry.position}</strong>
-                  <span className="text-slate-600">{entry.company} · <span className="capitalize">{entry.status}</span></span>
+                  <span className="text-muted">{entry.company} · <span className="capitalize">{entry.status}</span></span>
                 </button>
               </li>
             ))}
@@ -160,10 +160,10 @@ export default function Tracker({ token, base }: Props) {
         <Resumes base={base} token={token} selected={selected} onSelect={setSelected} />
       </aside>
       <div className="min-w-0">
-      {error && <p role="alert" className="mt-5 text-red-800">{error}</p>}
+      {error && <p role="alert" className="mt-5 text-danger">{error}</p>}
       {editing !== undefined && (
         <form key={editing?.id ?? "new"} onSubmit={save}
-          className="mt-7 grid gap-5 rounded-3xl border border-black/10 bg-white p-6 sm:grid-cols-2">
+          className="mt-7 grid gap-5 rounded-3xl border border-line bg-white shadow-panel p-6 sm:grid-cols-2">
           <h2 className="text-2xl font-semibold sm:col-span-2">{editing ? "Edit application" : "New application"}</h2>
           <label>Company<input name="company" className={field} required maxLength={150} defaultValue={editing?.company} /></label>
           <label>Position<input name="position" className={field} required maxLength={150} defaultValue={editing?.position} /></label>
@@ -196,24 +196,24 @@ export default function Tracker({ token, base }: Props) {
       {!page && !error && <p className="mt-6" role="status">Loading applications…</p>}
       {page && editing === undefined && !item && <div className="rounded-3xl bg-white p-8">
         <h2 className="text-2xl font-semibold">No applications here yet</h2>
-        <p className="mt-2 text-slate-600">Add a co-op or internship posting to start preparing.</p>
+        <p className="mt-2 text-muted">Add a co-op or internship posting to start preparing.</p>
       </div>}
       {item && editing === undefined && <>
-        <article key={item.id} className="relative isolate overflow-hidden rounded-3xl bg-[#123733] p-6 text-white sm:p-8">
+        <article key={item.id} className="relative isolate overflow-hidden rounded-3xl banner p-6 text-white sm:p-8">
           <svg aria-hidden="true" viewBox="0 0 240 240" className="absolute -top-4 right-0 -z-10 hidden w-56 sm:block">
-            <g stroke="#57978d" opacity=".5" fill="none">
+            <g stroke="var(--sky)" opacity=".32" fill="none">
               {[48,75,104].map(r => <circle key={r} cx="120" cy="120" r={r} />)}
               <path d="M120 0v240M0 120h240" />
             </g>
-            <path d="M10 212Q80 136 120 120T220 24" stroke="#bbf6aa" strokeDasharray="4 6" fill="none"/>
-            <path d="M66 174l35-73 73-35-35 73Z" fill="#f7f8f3"/>
-            <path d="M101 101l73-35-35 73Z" fill="#bbf6aa"/>
-            <circle cx="120" cy="120" r="9" fill="#123733"/>
+            <path d="M10 212Q80 136 120 120T220 24" stroke="var(--sky)" strokeDasharray="4 6" fill="none"/>
+            <path d="M66 174l35-73 73-35-35 73Z" fill="var(--surface)"/>
+            <path d="M101 101l73-35-35 73Z" fill="var(--sky)"/>
+            <circle cx="120" cy="120" r="9" fill="var(--ink)"/>
           </svg>
           <div className="wrap-anywhere sm:pr-44">
-            <span className="rounded-full bg-[#bbf6aa] px-3 py-1 text-xs font-bold text-[#123733] capitalize">{item.status}</span>
-            <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">{item.position}</h2>
-            <p className="mt-1 text-lg text-teal-100">{item.company}</p>
+            <span className="rounded-full bg-accent px-3 py-1 text-xs font-bold text-ink capitalize">{item.status}</span>
+            <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">{item.position}</h2>
+            <p className="mt-1 text-lg font-medium text-blue-100">{item.company}</p>
             <p className="mt-5 text-sm">Deadline · {item.application_deadline ?? "Not set"}</p>
             {item.interview_date && <p className="text-sm">Interview · {new Date(item.interview_date).toLocaleString()}</p>}
           </div>
@@ -230,7 +230,7 @@ export default function Tracker({ token, base }: Props) {
           </div>
         </article>
         <Preparation key={item.id + selected + item.updated_at} token={token} base={base} documentId={selected} applicationId={item.id} />
-        <p className="mt-4 text-xs leading-5 text-slate-600">Use synthetic data only. OpenAI processes selected job descriptions and relevant résumé evidence. Review AI suggestions before using them. Your tracker stays unchanged.</p>
+        <p className="mt-4 text-xs leading-5 text-muted">Use synthetic data only. OpenAI processes selected job descriptions and relevant résumé evidence. Review AI suggestions before using them. Your tracker stays unchanged.</p>
       </>}
       </div>
     </section>

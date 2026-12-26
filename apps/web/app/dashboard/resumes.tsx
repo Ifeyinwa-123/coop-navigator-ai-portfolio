@@ -14,8 +14,8 @@ export type Report = {
   recommendations: string[];
 };
 
-const button = "rounded-full bg-[#123733] px-5 py-3 font-semibold text-white hover:bg-teal-800 disabled:opacity-50";
-const link = "font-semibold text-teal-800 underline underline-offset-4 disabled:opacity-50";
+const button = "rounded-full bg-royal shadow-sm px-5 py-3 font-semibold text-white hover:bg-navy disabled:opacity-50";
+const link = "font-semibold text-navy underline underline-offset-4 disabled:opacity-50";
 
 export async function api({ base, token }: Auth, path: string, options: RequestInit = {}) {
   const response = await fetch(`${base}/api/v1/${path}`, {
@@ -119,23 +119,23 @@ export function Resumes({ base, token, selected, onSelect }: ResumeProps) {
   }
 
   return (
-    <section className="min-w-0 rounded-3xl border border-black/10 bg-white p-5">
+    <section className="min-w-0 rounded-3xl border border-line bg-white shadow-panel p-5">
       <h2 className="text-lg font-semibold">Your résumés</h2>
       {busy && <div role="status" className="mt-4">
-        <p>{busy}</p><progress className="w-full accent-teal-700" aria-label={busy} />
+        <p>{busy}</p><progress className="w-full accent-royal" aria-label={busy} />
       </div>}
-      {error && <p role="alert" className="mt-4 text-red-800">{error}</p>}
+      {error && <p role="alert" className="mt-4 text-danger">{error}</p>}
       {!busy && !error && !docs.length && <p className="mt-4">No résumés yet.</p>}
       {docs.length > 0 && <fieldset className="mt-3 min-w-0 text-sm" disabled={!!busy}>
         <legend className="font-medium">Choose a résumé for review</legend>
         {docs.map((doc) => (
           <div key={doc.id} className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <label className="min-w-0 cursor-pointer wrap-anywhere">
-              <input type="radio" name="resume" className="mr-3 accent-teal-800"
+              <input type="radio" name="resume" className="mr-3 accent-royal"
                 checked={selected === doc.id} onChange={() => onSelect(doc.id)} />
               {doc.filename} · {new Date(doc.created_at).toLocaleDateString()}
             </label>
-            <button className="text-xs font-semibold text-red-800 underline underline-offset-4"
+            <button className="text-xs font-semibold text-danger underline underline-offset-4"
               onClick={() => {
                 if (!window.confirm(`Delete ${doc.filename} and its indexed text?`)) return;
                 void run("Deleting résumé…", async () => {
@@ -147,9 +147,9 @@ export function Resumes({ base, token, selected, onSelect }: ResumeProps) {
           </div>
         ))}
       </fieldset>}
-      <details className="mt-4 border-t border-black/10 pt-3">
-        <summary className="cursor-pointer text-sm font-semibold text-teal-800">Manage résumés</summary>
-      <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
+      <details className="mt-4 border-t border-line pt-3">
+        <summary className="cursor-pointer text-sm font-semibold text-navy">Manage résumés</summary>
+      <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">
         Use synthetic résumés only during testing. OpenAI processes extracted text
         and selected job descriptions. Supabase stores text and embeddings.
         Keep up to 10 résumés. Each PDF needs selectable text and can contain up to 5 MiB, 20 pages and 40,000 characters.
@@ -157,7 +157,7 @@ export function Resumes({ base, token, selected, onSelect }: ResumeProps) {
       <form onSubmit={upload} className="mt-5 grid min-w-0 gap-4">
         <input aria-label="Résumé PDF" type="file" name="file" required
           accept=".pdf,application/pdf" disabled={!!busy}
-          className="min-w-0 w-full text-sm file:mr-3 file:rounded-xl file:bg-teal-50 file:p-3" />
+          className="min-w-0 w-full text-sm file:mr-3 file:rounded-xl file:bg-wash file:p-3" />
         <button className={button} disabled={!!busy}>Upload résumé</button>
         <button type="button" className={link} disabled={!!busy} onClick={refresh}>Refresh résumés</button>
       </form>
