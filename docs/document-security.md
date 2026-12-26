@@ -59,7 +59,7 @@ See [Supabase direct connections](https://supabase.com/docs/guides/database/conn
 
 ## Backend setup
 
-In apps/api only, install requirements and edit the ignored .env. Preserve existing Supabase and CORS settings. Never copy database credentials into the root or web configuration. These settings can also be supplied via the backend process environment, which takes precedence.
+In apps/api only, install requirements and edit the ignored .env. Preserve existing Supabase and CORS settings. Never copy database credentials into the root or web configuration. Deployment may use process settings alone. OpenAI key or model conflicts block provider calls. The [normal local launcher](../README.md#run-locally) isolates file-based OpenAI settings and disables uploads.
 
 ```powershell
 Set-Location "$HOME\coop-navigator-ai\apps\api"

@@ -13,6 +13,12 @@ Deliver a hosted, private tracker and assistant exclusively for university co-op
 | R7 | Decide what to do next | Select several applications. Rank upcoming interviews and open deadlines by urgency, explain the ordering, flag expired opportunities and exclude closed ones. Changing a date changes the next recommendation. |
 | R8 | Review one target end to end | Select one résumé and one application. See cited fit and edits, technical and behavioural prompts tied to findings, then a dated next action when dates exist. A failed stage leaves no partial turn or tracker edits. |
 
+## Synthetic browser verification
+
+The pre-hardening development workspace on `feat/multi-agent-orchestration` passed one controlled Chrome run with local Next.js and FastAPI, hosted Supabase, two confirmed synthetic accounts, one fictional PDF and two fictional applications. The run used four live OpenAI requests. The review returned in 6.737 seconds and rendered in 6.753 seconds. A page-two Python citation, hypothetical SQL question, dated checklist and four-node trace were verified. Five unauthorized operations, including a mixed-owner selection, returned 404 without provider calls. Sign-out cleared results and both accounts were empty after cleanup.
+
+This run preceded the grounding and startup changes. Its temporary browser harness and screenshots are outside version control. It does not certify production, real student data handling or accuracy across other postings. Repeat controlled verification with approval against the intended deployment revision. Keep uploads closed until privacy, retention and isolation checks pass. Multi-turn feedback (R4), history (R6), multi-application ranking (R7), accessibility review and the hosted evaluation and performance targets below remain outstanding.
+
 ## Isolation gate
 
 Default uploads to disabled on the server. Before accepting real files, run these checks with synthetic fixtures in the deployment environment. Use a controlled test deployment or restricted tester access for upload tests.

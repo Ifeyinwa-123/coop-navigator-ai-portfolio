@@ -1,6 +1,6 @@
 # Co-op Navigator AI
 
-University co-op and internship tracker. This milestone adds Supabase email authentication and personal applications to the Next.js and FastAPI scaffold. The [résumé retrieval and job matching guide](docs/rag.md) covers the optional, gated PDF pipeline. Deployment and LangGraph remain future work. Use synthetic data only.
+University co-op and internship tracker. This milestone adds Supabase email authentication and personal applications to the Next.js and FastAPI scaffold. The [résumé retrieval and job matching guide](docs/rag.md) covers the optional, gated PDF pipeline. The [backend agent workflow](docs/agents.md) supports individual specialists and a complete review. Choose a saved application in the dashboard. Select a résumé for Career Review or Complete Application Preparation. Interview Preparation and Application Planning work without a résumé. Only complete preparation transfers Career findings to Interview. Deployment remains future work. Use synthetic data only.
 
 ## Local setup on Windows
 
@@ -23,6 +23,10 @@ notepad.exe apps/api/.env
 
 Use the [0003 configuration and verification guide](docs/document-security.md) for the dedicated database role. The current project already has 0002. Never reapply it or grant browser roles ingestion rights. Only the API needs the private database settings. Keep uploads off until approved.
 
+## Agent workflow
+
+Install the updated API requirements below. From the local API docs, authenticate and use [POST /api/v1/agents/run](docs/api-contract.md#agent-workflows). The application-only mode requires a saved application and uses no AI requests. Other modes can incur charges even with uploads disabled. Keep the backend key private and check for stale process overrides before any authorized live run. The offline tests mock external services.
+
 ## Run locally
 
 Terminal 1 — API
@@ -31,8 +35,13 @@ Terminal 1 — API
 Set-Location "$HOME\coop-navigator-ai\apps\api"
 if (!(Test-Path .venv\Scripts\python.exe)) { python -m venv .venv }
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+.\.venv\Scripts\python.exe -B run_local.py --check
+.\.venv\Scripts\python.exe -B run_local.py
 ```
+
+The launcher uses only the ignored `apps/api/.env` for OpenAI settings. It reports inherited conflicts by setting name, removes those overrides only inside the launcher process and its children, and forces uploads off. The check command makes no provider request. If no file key exists, the tracker remains usable. Restart after changes.
+
+For deployment, provide the key and optional model through the server environment without a local file and start `python -m uvicorn app.main:app` with the host and port required by the platform. Conflicting nonempty file and process settings stop provider calls with HTTP 503. Never print either value when diagnosing conflicts.
 
 Terminal 2 — web
 
@@ -43,6 +52,8 @@ npm.cmd run dev -- --hostname 127.0.0.1 --port 3000
 ```
 
 Open [the web app](http://127.0.0.1:3000) or [API docs](http://127.0.0.1:8000/docs). The [health endpoint](http://127.0.0.1:8000/api/v1/health) checks API process liveness only. A green indicator cannot verify Supabase settings or migrations.
+
+See the [synthetic browser verification and remaining release gates](docs/requirements.md#synthetic-browser-verification).
 
 ## Local checks
 
