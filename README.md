@@ -1,6 +1,6 @@
 # Co-op Navigator AI
 
-University co-op and internship tracker. This milestone adds Supabase email authentication and personal applications to the Next.js and FastAPI scaffold. AI, résumé uploads and deployment remain out of scope. Use synthetic data only.
+University co-op and internship tracker. This milestone adds Supabase email authentication and personal applications to the Next.js and FastAPI scaffold. The [résumé retrieval and job matching guide](docs/rag.md) covers the optional, gated PDF pipeline. Deployment and LangGraph remain future work. Use synthetic data only.
 
 ## Local setup on Windows
 
@@ -18,6 +18,10 @@ notepad.exe apps/api/.env
 2. Keep the API base URL at http://127.0.0.1:8000 without a path. CORS allows the two local web origins in the template. Use http://127.0.0.1:3000 consistently for browser sessions. Restart both processes after configuration changes. Rebuild Next.js when changing public settings for a production build.
 3. In an approved test project, enable the email provider and email confirmations. Allow the exact redirect URL `http://127.0.0.1:3000/dashboard` in Auth URL Configuration. Use the standard confirmation link template. Open the link in the same browser profile used to register.
 4. Tracker CRUD needs the Data API enabled with public exposed. Review [0001_applications.sql](apps/api/migrations/0001_applications.sql). **Only after explicit approval**, check the target project and run the entire migration once in its SQL Editor. Stop on conflicts with existing objects. The app never migrates on startup. The migration creates the table, index, trigger, grants and policies in one transaction.
+
+## Private document ingestion
+
+Use the [0003 configuration and verification guide](docs/document-security.md) for the dedicated database role. The current project already has 0002. Never reapply it or grant browser roles ingestion rights. Only the API needs the private database settings. Keep uploads off until approved.
 
 ## Run locally
 
@@ -42,7 +46,9 @@ Open [the web app](http://127.0.0.1:3000) or [API docs](http://127.0.0.1:8000/do
 
 ## Local checks
 
-Stop the development servers before building. The API tests use simulated Supabase responses. The separate Node suite runs the exact migration in a disposable in-memory PostgreSQL engine with synthetic auth functions. Neither needs a hosted project.
+See the [document security review](docs/document-security.md) before enabling ingestion. The [multi-session test](docs/document-security.md#local-regression-checks) needs a local PostgreSQL installation with pgvector and an explicit binary path.
+
+Stop the development servers before building. The API tests use simulated Supabase responses. The separate Node suite runs all three migrations with pgvector in a disposable in-memory PostgreSQL engine with synthetic auth functions. Neither needs a hosted project.
 
 ```powershell
 Set-Location "$HOME\coop-navigator-ai\apps\api"

@@ -33,7 +33,9 @@ async def api_error(request: Request, exc: ApiError):
         status_code=exc.status,
         content={"error": {"code": exc.code, "message": exc.message,
                            "request_id": str(uuid4())}},
-        headers={"WWW-Authenticate": "Bearer"} if exc.status == 401 else {},
+        headers={"WWW-Authenticate": "Bearer"} if exc.status == 401 else (
+            {"Retry-After": "60"} if exc.status == 429 else {}
+        ),
     )
 
 
@@ -58,6 +60,7 @@ class User(BaseModel):
 class Session:
     user: User
     client: httpx.AsyncClient = field(repr=False)
+    nonanonymous: bool = False
 
 
 async def session(credentials: Annotated[
@@ -94,7 +97,7 @@ async def session(credentials: Annotated[
             raise unauthorized() from None
         if data.get("is_anonymous") or data.get("role") != "authenticated":
             raise unauthorized()
-        yield Session(user, client)
+        yield Session(user, client, nonanonymous=data.get("is_anonymous") is False)
 
 
 Auth = Annotated[Session, Depends(session)]

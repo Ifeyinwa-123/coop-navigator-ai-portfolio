@@ -3,8 +3,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 const statuses = ["saved", "applied", "interviewing", "offered", "rejected", "withdrawn", "accepted"] as const;
+import { Match, Resumes } from './resumes';
+
 type Application = {
   id: string;
+  updated_at: string;
   company: string;
   position: string;
   job_description: string;
@@ -52,6 +55,7 @@ function errorText(value: unknown) {
 }
 
 export default function Tracker({ token, base }: Props) {
+  const [selected, setSelected] = useState("");
   const [page, setPage] = useState<Page | null>(null);
   const [cursors, setCursors] = useState<string[]>([""]);
   const [reload, setReload] = useState(0);
@@ -118,6 +122,7 @@ export default function Tracker({ token, base }: Props) {
   const locked = busy || editing !== undefined;
   return (
     <section className="mt-8">
+      <Resumes base={base} token={token} selected={selected} onSelect={setSelected} />
       <div className="flex flex-wrap items-center gap-5">
         <button className={button} disabled={locked} onClick={() => { setEditing(null); setError(""); }}>
           Add application
@@ -187,6 +192,7 @@ export default function Tracker({ token, base }: Props) {
                     if (window.confirm("Delete " + item.position + " at " + item.company + "?")) void change("DELETE", item.id);
                   }}>Delete</button>
               </div>
+              <Match key={selected + item.updated_at} base={base} token={token} documentId={selected} applicationId={item.id} />
             </li>
           ))}
         </ul>

@@ -1,5 +1,9 @@
 # System architecture
 
+## Current milestone
+
+Next.js dashboard → FastAPI authentication → isolated PDF extraction → OpenAI embeddings → private PostgreSQL ingestion transaction → private pgvector storage. For analysis, FastAPI loads a saved posting, retrieves only the selected owner’s evidence and validates structured model output. See [RAG implementation and verification](rag.md). Tracker CRUD stays independent of AI. LangGraph, interview and prioritization flows below are future designs.
+
 ## Product and execution paths
 
 The pilot serves university co-op and internship applicants only. A simple list and edit form track applications without model calls. Students enter postings manually and choose records for each turn. The tracker remains usable during an OpenAI outage.
@@ -23,8 +27,8 @@ Only the Supabase URL, publishable key and API base URL belong in public web con
 ## Request paths
 
 1. The web app signs in through Supabase. FastAPI validates each bearer token with Supabase Auth's user lookup. Reject invalid tokens and fail closed on service outage. Derive identity from the returned user. Refresh expired sessions through the web client.
-2. FastAPI calls the Supabase Data API with the publishable key and the verified user bearer token. The [tracker policy](database-design.md) enforces ownership even for direct requests. Keep future document and chat tables private. Steps 3–5 describe future workflows.
-3. For uploads, check the server switch before parsing. Validate bounded input, extract and embed in memory, then commit the document and all chunks together. Discard source bytes on success or failure. The UI shows pending during this single request.
+2. FastAPI calls the Supabase Data API with the publishable key and the verified user bearer token. The [tracker policy](database-design.md) enforces ownership even for direct requests. The rag schema is private. Chat and history in steps 4 and 5 remain planned.
+3. For uploads, check the server switch before parsing. [Private ingestion](document-security.md) uses the verified UUID for a pre-embedding quota check and a separate atomic write. The Data API has no ingestion route. Validate bounded input, extract and embed in memory, then commit the document and all chunks together. Discard source bytes on success or failure. The UI shows pending during this single request.
 4. For chat, read owned context, run [LangGraph](agents.md) and save both messages together. Keep external calls outside transactions. Recheck ownership, selected documents, selected application revisions and thread version at commit. Return a conflict for a stale thread or changed posting. On an uncertain network result reload history before retrying.
 5. Delete via owner-scoped database cascades. Prior messages can retain quotations and source metadata and application details. To remove them, delete the conversation as well.
 
