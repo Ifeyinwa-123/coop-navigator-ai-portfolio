@@ -1,6 +1,6 @@
 # LangGraph for co-op and internship applications
 
-FastAPI runs one synchronous graph per authenticated turn. Only the student changes the tracker through [CRUD](api-contract.md#applications).
+This is a future design. The [current matching path](rag.md) uses no LangGraph orchestration. In the next milestone FastAPI runs one synchronous graph per authenticated turn. Only the student changes the tracker through [CRUD](api-contract.md#applications).
 
 ## Routing
 

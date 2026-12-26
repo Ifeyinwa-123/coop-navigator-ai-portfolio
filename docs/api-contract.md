@@ -1,6 +1,6 @@
 # FastAPI contract
 
-Health, me and applications are implemented. Documents and conversations remain planned. All paths below use `/api/v1`. Only health is public. Send `Authorization: Bearer <Supabase access token>`. Sign-up, login, refresh and logout use Supabase Auth directly. Use JSON except multipart upload and empty 204 responses. Reject unknown request fields including owner IDs. IDs are UUID strings, timestamps are UTC ISO 8601 and field names use snake_case.
+Health, me, applications, documents and job matching are implemented. Conversations remain planned. All paths below use `/api/v1`. Only health is public. Send `Authorization: Bearer <Supabase access token>`. Sign-up, login, refresh and logout use Supabase Auth directly. Use JSON except multipart upload and empty 204 responses. Reject unknown request fields including owner IDs. IDs are UUID strings, timestamps are UTC ISO 8601 and field names use snake_case.
 
 | Method and path | Input | Success |
 | --- | --- | --- |
@@ -11,6 +11,7 @@ Health, me and applications are implemented. Documents and conversations remain 
 | GET /applications/{id} | None | 200 Application |
 | PATCH /applications/{id} | Partial application input | 200 updated Application |
 | DELETE /applications/{id} | None | 204 |
+| POST /applications/{id}/match | JSON object with one document_id UUID | 200 JobMatch |
 | POST /documents | Multipart field `file` | 201 Document after indexing |
 | GET /documents | List parameters | 200 Page of Document |
 | DELETE /documents/{id} | None | 204 |
@@ -35,6 +36,25 @@ All five operations require a verified session. FastAPI sets the owner and filte
 | notes | Nullable private text up to 4000 characters |
 
 POST defaults omitted nullable fields to null. PATCH requires at least one supplied field. Omitted fields stay unchanged and null clears only nullable fields. Validate the resulting record. Return all fields plus `id, created_at, updated_at`. Tracker operations never invoke the graph.
+
+## Job matching
+
+The match path takes a saved application ID and accepts only one document_id. Both resources must belong to the authenticated caller. Return 404 for either missing or inaccessible ID. A changed posting returns 409. Results are transient. JobMatch contains matches (an array of qualification strings paired with a citation object), unverified (posting phrases) and recommendations (strings). Each entry in matches has the following shape.
+
+```json
+{
+  "qualification": "Python",
+  "citation": {
+    "document_id": "1f8d131c-e650-4ed4-bd26-475ce42626b7",
+    "filename": "fixture.pdf",
+    "page": 2,
+    "chunk_index": 0,
+    "quote": "Built a Python test suite"
+  }
+}
+```
+
+Upload accepts exactly one file and rejects extra fields, including owner IDs. A full quota returns 409 before embedding when visible at preflight. A race can still cause a 409 at the final database insert. Private database configuration or connection failures return 503. Upload and match allow three and ten attempts per user per minute respectively, with 60 and 30 second processing deadlines. See [retrieval and validation](rag.md).
 
 ## Wire types
 
@@ -70,7 +90,7 @@ Every API failure uses the same envelope. Show the safe message and retain the r
 | 401 | invalid_session |
 | 403 | uploads_disabled |
 | 404 | not_found for missing or inaccessible resources |
-| 409 | stale_conversation or stale_application, reload before resending |
+| 409 | document_quota_exceeded (delete one of 10 stored documents), stale_conversation or stale_application (reload before resending) |
 | 413 | document_too_large for any document cap |
 | 415 | unsupported_format |
 | 422 | invalid_input or unreadable_pdf |

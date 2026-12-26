@@ -1,6 +1,10 @@
 # PostgreSQL and pgvector
 
-The tracker uses public.applications in the Supabase Data API. See [the migration](../apps/api/migrations/0001_applications.sql). Other tables and pgvector are future designs for a private schema. Only tracker access is enabled by this migration.
+The tracker uses public.applications in the Supabase Data API. See [the migration](../apps/api/migrations/0001_applications.sql). [Migration 0002](../apps/api/migrations/0002_documents.sql) creates rag.documents and rag.document_chunks with extensions.vector(1536). Conversations and messages remain planned.
+
+Keep rag unexposed. The public invoker functions list_documents, get_document, delete_document and match_document use the caller's verified JWT. Both tables force RLS. Composite ownership keys prevent cross-user links. [Migration 0003](../apps/api/migrations/0003_secure_ingestion.sql) removes the public ingestion function and client insert privileges. The [backend-only path](document-security.md) uses a transaction-local verified UUID with a separate login and policies. No user ID is accepted in the upload form.
+
+See [document storage invariants](document-security.md#storage-invariants) for the slot quota, batch limits and query validation.
 
 ## Ownership
 
@@ -9,7 +13,7 @@ Every application table has `id uuid` primary key, `user_id uuid` referencing `a
 | Table | Additional columns | Constraints |
 | --- | --- | --- |
 | applications | company text, position text, job_description text, source_url text nullable, application_deadline date nullable, status text default saved, interview_date timestamptz nullable, notes text nullable, updated_at timestamptz default database time | Enforce [field limits and status values](api-contract.md#applications) with checks. Set updated_at on every update via trigger. |
-| documents | filename text, chunk_count integer | Unique (user_id, id), positive count |
+| documents | filename text, chunk_count integer, storage_slot smallint | Unique (user_id, id) and (user_id, storage_slot), slots 1–10, chunk count 1–50 |
 | document_chunks | document_id uuid, chunk_index integer, page integer, content text, embedding vector(1536) | Unique (document_id, chunk_index), index ≥ 0, page ≥ 1 |
 | conversations | title text, version bigint default 0, interview_phase text default idle | Unique (user_id, id), version ≥ 0, phase idle or awaiting_answer |
 | messages | conversation_id uuid, ordinal bigint, role text, content text, agent text nullable, citations jsonb default empty array | Unique (conversation_id, ordinal), positive ordinal, citations must be an array |

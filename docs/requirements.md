@@ -19,7 +19,7 @@ Default uploads to disabled on the server. Before accepting real files, run thes
 
 1. Verify expired, malformed and absent tokens fail. A disabled upload returns 403 for an authenticated caller. Verify normal operations for users A and B.
 2. Seed unique markers for each user. As B, try A's IDs in lists, history, message creation, application detail and updates, mixed application and document selections, full reviews and all deletes. Expect filtered lists or 404, no changed rows and no marker in retrieval, citations or answers.
-3. Exercise tracker policies via the Data API. Deny anonymous requests, forged owners and foreign rows. Verify authenticated users can manage their own entries. Keep future document and chat data inaccessible to direct clients.
+3. Exercise tracker policies via the Data API. Deny anonymous requests, forged owners and foreign rows. Verify authenticated users can manage their own entries. Keep document tables outside exposed schemas. Test owner isolation through the document RPCs as well as FastAPI. Chat remains planned.
 4. Record results against the deployed revision. Any leak blocks release. Keep uploads closed until checks pass and the data-handling disclosure is approved.
 
 ## Quality and release
