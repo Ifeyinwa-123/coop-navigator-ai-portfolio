@@ -218,18 +218,21 @@ async def upload(request: Request, auth: Auth) -> Document:
         return Document.model_validate(doc)
 
 
+async def retrieve(auth: Session, job: str, document_id: UUID) -> list[dict]:
+    parts = [job[i:i + 1800] for i in range(0, len(job), 1800) if job[i:i + 1800].strip()]
+    vectors = await rag_ai.embed(parts)
+    query = [sum(col) / len(vectors) for col in zip(*vectors)]
+    hits = await rpc(auth, "match_document", p_id=str(document_id), p_query=query)
+    return [h for h in hits[:5] if h["similarity"] >= 0.20]
+
+
 @router.post("/applications/{id}/match")
 async def match_application(id: UUID, body: Selection, auth: Auth) -> Report:
     async with budget(auth.user.id, "match"):
         application = (await rows(auth, "GET", id))[0]
         doc = await metadata(auth, body.document_id)
         job = application.job_description
-        # Bound individual query inputs even for multibyte postings.
-        parts = [job[i:i + 1800] for i in range(0, len(job), 1800) if job[i:i + 1800].strip()]
-        vectors = await rag_ai.embed(parts)
-        query = [sum(col) / len(vectors) for col in zip(*vectors)]
-        hits = await rpc(auth, "match_document", p_id=str(body.document_id), p_query=query)
-        evidence = [h for h in hits[:5] if h["similarity"] >= 0.20]
+        evidence = await retrieve(auth, job, body.document_id)
         report = await rag_ai.analyze(job, evidence, doc)
         # Do not return a stale analysis if the user removed the PDF or edited the posting.
         await metadata(auth, body.document_id)

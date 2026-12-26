@@ -139,7 +139,7 @@ def run():
             check(len(sources) == 1 and sources[0]["text"] == expected["text"], "wrong evidence")
             result = dict(matches=[dict(qualification="Python", ref=sources[0]["ref"], quote=QUOTE)],
                           unverified=["SQL"])
-            payload = {"choices": [{"message": {"content": json.dumps(result)}}]}
+            payload = {"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(result)}}]}
         return httpx.Response(200, request=request, json=payload)
 
     def headers(s):
@@ -180,6 +180,7 @@ def run():
     with ExitStack() as stack:
         stack.enter_context(patch.dict(os.environ, {"OPENAI_API_KEY":"offline-synthetic-only",
                                                      "UPLOADS_ENABLED":"false"}))
+        stack.enter_context(patch("app.rag_ai.local_settings", return_value={}))
         stack.enter_context(patch.object(httpx.AsyncClient, "send", guarded))
         remote = stack.enter_context(httpx.Client(base_url=url, headers={"apikey": key},
                                                  timeout=15, follow_redirects=False))

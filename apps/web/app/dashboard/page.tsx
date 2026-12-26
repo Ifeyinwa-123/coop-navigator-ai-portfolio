@@ -103,7 +103,7 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-6 sm:px-10">
+    <div className="mx-auto max-w-7xl px-4 sm:px-10">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-black/10 py-6">
         <Link href="/" className="flex items-center gap-3 text-lg font-bold tracking-tight">
           <svg aria-hidden="true" viewBox="0 0 40 40" className="size-9">
@@ -115,7 +115,7 @@ export default function Dashboard() {
         </Link>
         {session && <button className="font-semibold underline underline-offset-4" disabled={busy} onClick={logout}>Sign out</button>}
       </header>
-      <main className="py-12">
+      <main className="py-7">
         {message && <p role="status" className="mx-auto mb-6 max-w-xl rounded-xl bg-teal-50 p-4">{message}</p>}
         {!configured ? (
           <p role="alert">Configure the public Supabase URL and publishable key, then restart Next.js.</p>
@@ -185,7 +185,7 @@ function VerifiedDashboard({ session }: { session: Session }) {
   if (!identity) return <p role="status">Verifying your workspace…</p>;
   return <>
     <p className="break-all text-sm text-teal-800">{identity.email}</p>
-    <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">Your applications</h1>
+    <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Application workspace</h1>
     <Tracker base={base} token={session.access_token} />
   </>;
 }

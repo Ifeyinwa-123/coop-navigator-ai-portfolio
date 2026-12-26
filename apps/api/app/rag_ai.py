@@ -2,16 +2,37 @@
 import json
 import math
 import os
-import re
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.config import local_settings
+from app.grounding import shares_evidence
 from app.tracker import ApiError
 
 DIMENSIONS = 1536
 EMBED_MODEL = "text-embedding-3-small"
+
+
+@dataclass
+class _Budget:
+    remaining: int = 4
+
+
+# Child tasks inherit a reference to the same request's counter.
+_budget: ContextVar[_Budget | None] = ContextVar("workflow_budget", default=None)
+
+
+@contextmanager
+def workflow_budget():
+    token = _budget.set(_Budget())
+    try:
+        yield
+    finally:
+        _budget.reset(token)
 
 
 def generation_model() -> str:
@@ -30,9 +51,19 @@ def invalid_output():
 
 
 async def _openai(path: str, payload: dict) -> dict:
-    key = os.getenv("OPENAI_API_KEY")
-    if key is None:
-        key = local_settings().get("OPENAI_API_KEY")
+    budget = _budget.get()
+    if budget is not None:
+        if budget.remaining <= 0:
+            raise provider_error()
+        budget.remaining -= 1
+    values = local_settings()
+    for name in ("OPENAI_API_KEY", "OPENAI_GENERATION_MODEL"):
+        inherited = (os.getenv(name) or "").strip()
+        configured = (values.get(name) or "").strip()
+        if inherited and configured and inherited != configured:
+            raise ApiError(503, "provider_configuration_conflict",
+                           "Conflicting AI settings. Check the backend environment.")
+    key = os.getenv("OPENAI_API_KEY", values.get("OPENAI_API_KEY"))
     if not key or not key.strip() or "REPLACE_ME" in key:
         raise provider_error()
     try:
@@ -90,19 +121,23 @@ class Findings(BaseModel):
     unverified: list[str] = Field(max_length=12)
 
 
-def shares_evidence(phrase: str, quote: str) -> bool:
-    # Conservative guard against a real but unrelated quote. Semantic review
-    # still matters, particularly for negation and compound requirements.
-    generic = {"a", "an", "the", "and", "or", "to", "in", "of", "for", "with",
-               "using", "required", "preferred", "experience", "knowledge",
-               "skills", "ability", "years", "year", "proficiency", "must", "have"}
-    def terms(value):
-        return set(re.findall(r"[\w#+]+", value.casefold())) - generic
-    required = terms(phrase)
-    evidence = terms(quote)
-    return bool(required & evidence) and all(
-        word in evidence for word in required if word.isdigit()
-    )
+def completion_content(result: dict) -> str:
+    try:
+        choices = result["choices"]
+        if not isinstance(choices, list) or len(choices) != 1:
+            raise invalid_output()
+        choice = choices[0]
+        message = choice["message"]
+        if (choice["finish_reason"] != "stop" or not isinstance(message, dict)
+                or message.get("refusal") is not None or message.get("tool_calls")
+                or message.get("function_call")):
+            raise invalid_output()
+        content = message["content"]
+        if not isinstance(content, str) or not content.strip():
+            raise invalid_output()
+        return content
+    except (KeyError, IndexError, TypeError):
+        raise invalid_output() from None
 
 
 async def analyze(job: str, hits: list[dict], doc: dict) -> dict:
@@ -128,7 +163,7 @@ async def analyze(job: str, hits: list[dict], doc: dict) -> dict:
         }},
     })
     try:
-        content = result["choices"][0]["message"]["content"]
+        content = completion_content(result)
         findings = Findings.model_validate_json(content)
     except (KeyError, IndexError, TypeError, ValidationError):
         raise invalid_output() from None
@@ -145,7 +180,7 @@ async def analyze(job: str, hits: list[dict], doc: dict) -> dict:
         if item.qualification in seen:
             continue
         seen.add(item.qualification)
-        if not shares_evidence(item.qualification, item.quote):
+        if not shares_evidence(item.qualification, item.quote, hit["content"]):
             unverified.append(item.qualification)
             continue
         matches.append({

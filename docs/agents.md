@@ -1,6 +1,23 @@
 # LangGraph for co-op and internship applications
 
-This is a future design. The [current matching path](rag.md) uses no LangGraph orchestration. In the next milestone FastAPI runs one synchronous graph per authenticated turn. Only the student changes the tracker through [CRUD](api-contract.md#applications).
+## Phase 1 implementation
+
+[POST /api/v1/agents/run](api-contract.md#agent-workflows) runs a LangGraph StateGraph once per authenticated request. The existing [job match endpoint](rag.md) remains available independently. The student retains control of [tracker changes](api-contract.md#applications).
+
+1. Resolve one saved application and any required document with the verified session. Reject invalid selections before starting the graph. Keep the session in a server-side retrieval closure.
+2. Coordinator routes the explicit mode. A single specialist ends after its own work. Review runs Career → Interview → Application exactly once. No text can select a route or add a tool.
+3. Career embeds the job and searches the selected document. The same cosine cutoff and verbatim checks as job matching apply. Without usable hits, skip Career generation and mark insufficient evidence. A review can continue with general role preparation. Unverified requirements never establish student experience.
+4. Interview uses the posting and, for review, validated Career qualifications and gaps. It produces technical and behavioural questions plus practice objectives. For full reviews, check for a hypothetical question that names at least one unverified requirement found in the posting. If the model covers a gap only in its objectives or assumes prior experience, use a locally generated hypothetical question without another model call. Ignore the missing-evidence notice. Application orders preparation steps from the saved status and dates, incorporating upstream findings when present. No agent writes to the tracker.
+   Validate both questions and practice objectives. Keep narrow historical prompts supported by cited actions, rewrite unsupported history as hypothetical practice and discard suspect objectives. Substitute safe objectives if none remain. These wording checks cannot prove semantic accuracy. No additional model call is used.
+5. Recheck the document and application revision before returning. Return only validated sections and agent names, statuses and durations. Discard the request state after completion.
+
+The typed state carries a Context with the mode and validated snapshots, optional Report, Interview and Plan outputs, and Trace entries. The service creates no conversation, checkpoint or cross-user memory. External LangSmith tracing is disabled around execution. No model has database, browsing or submission tools. The backend treats model-generated text as untrusted even after schema validation.
+
+Execution has a four-node ceiling, a 30-second deadline and a separate four-attempt provider guard shared across child tasks. Normal review uses one embedding request and two structured generations at most. There are no automatic repairs or retries. Stop on errors without returning partial results. The normal upload gate remains closed.
+
+## Future conversation design
+
+The remaining sections describe planned multi-turn chat and ranking. Their selection arrays, history, auto classification, repair policy and larger step budget do not apply to the Phase 1 endpoint.
 
 ## Routing
 

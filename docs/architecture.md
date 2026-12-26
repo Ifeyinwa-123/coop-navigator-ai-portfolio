@@ -2,13 +2,13 @@
 
 ## Current milestone
 
-Next.js dashboard → FastAPI authentication → isolated PDF extraction → OpenAI embeddings → private PostgreSQL ingestion transaction → private pgvector storage. For analysis, FastAPI loads a saved posting, retrieves only the selected owner’s evidence and validates structured model output. See [RAG implementation and verification](rag.md). Tracker CRUD stays independent of AI. LangGraph, interview and prioritization flows below are future designs.
+Next.js dashboard → FastAPI authentication → isolated PDF extraction → OpenAI embeddings → private PostgreSQL ingestion transaction → private pgvector storage. For analysis, FastAPI loads a saved posting, retrieves only the selected owner’s evidence and validates structured model output. See [RAG implementation and verification](rag.md). Tracker CRUD stays independent of AI. FastAPI now runs a request-scoped [LangGraph workflow](agents.md) for one saved application. The dashboard runs the four explicit modes for one application. Results and checklist state are scoped to the current selection and session. Conversation history and multi-application ranking remain future milestones.
 
 ## Product and execution paths
 
 The pilot serves university co-op and internship applicants only. A simple list and edit form track applications without model calls. Students enter postings manually and choose records for each turn. The tracker remains usable during an OpenAI outage.
 
-- A simple question goes through the coordinator to one specialist. Career compares résumé evidence to job requirements and suggests edits. Interview runs technical or behavioural practice. Application ranks selected opportunities and recommends next actions.
+- An explicit mode routes through the coordinator to one specialist. Career compares résumé evidence to job requirements and suggests edits. Interview runs technical or behavioural practice. Application orders preparation steps using the saved status and event dates.
 - Explicit review runs Career → Interview → Application once for one saved posting and one résumé. Typed findings connect the stages. FastAPI returns a single validated answer or an error. The [graph contract](agents.md) defines limits and failures. No route submits applications or edits the tracker.
 
 ## Deployment
@@ -29,8 +29,9 @@ Only the Supabase URL, publishable key and API base URL belong in public web con
 1. The web app signs in through Supabase. FastAPI validates each bearer token with Supabase Auth's user lookup. Reject invalid tokens and fail closed on service outage. Derive identity from the returned user. Refresh expired sessions through the web client.
 2. FastAPI calls the Supabase Data API with the publishable key and the verified user bearer token. The [tracker policy](database-design.md) enforces ownership even for direct requests. The rag schema is private. Chat and history in steps 4 and 5 remain planned.
 3. For uploads, check the server switch before parsing. [Private ingestion](document-security.md) uses the verified UUID for a pre-embedding quota check and a separate atomic write. The Data API has no ingestion route. Validate bounded input, extract and embed in memory, then commit the document and all chunks together. Discard source bytes on success or failure. The UI shows pending during this single request.
-4. For chat, read owned context, run [LangGraph](agents.md) and save both messages together. Keep external calls outside transactions. Recheck ownership, selected documents, selected application revisions and thread version at commit. Return a conflict for a stale thread or changed posting. On an uncertain network result reload history before retrying.
-5. Delete via owner-scoped database cascades. Prior messages can retain quotations and source metadata and application details. To remove them, delete the conversation as well.
+4. For agent runs, verify all selections through the authenticated Data API, execute the bounded graph without a checkpointer and recheck the application revision and document before returning. The graph receives no session credentials. The endpoint shares the match rate limit.
+5. For future chat, read owned context, run [LangGraph](agents.md) and save both messages together. Keep external calls outside transactions. Recheck ownership, selected documents, selected application revisions and thread version at commit. Return a conflict for a stale thread or changed posting. On an uncertain network result reload history before retrying.
+6. Delete via owner-scoped database cascades. Prior messages can retain quotations and source metadata and application details. To remove them, delete the conversation as well.
 
 ## Operations and privacy
 

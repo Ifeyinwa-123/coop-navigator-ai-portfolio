@@ -1,6 +1,6 @@
 # FastAPI contract
 
-Health, me, applications, documents and job matching are implemented. Conversations remain planned. All paths below use `/api/v1`. Only health is public. Send `Authorization: Bearer <Supabase access token>`. Sign-up, login, refresh and logout use Supabase Auth directly. Use JSON except multipart upload and empty 204 responses. Reject unknown request fields including owner IDs. IDs are UUID strings, timestamps are UTC ISO 8601 and field names use snake_case.
+Health, me, applications, documents, job matching and agent workflows are implemented. Conversations remain planned. All paths below use `/api/v1`. Only health is public. Send `Authorization: Bearer <Supabase access token>`. Sign-up, login, refresh and logout use Supabase Auth directly. Use JSON except multipart upload and empty 204 responses. Reject unknown request fields including owner IDs. IDs are UUID strings, timestamps are UTC ISO 8601 and field names use snake_case.
 
 | Method and path | Input | Success |
 | --- | --- | --- |
@@ -11,6 +11,7 @@ Health, me, applications, documents and job matching are implemented. Conversati
 | GET /applications/{id} | None | 200 Application |
 | PATCH /applications/{id} | Partial application input | 200 updated Application |
 | DELETE /applications/{id} | None | 204 |
+| POST /agents/run | AgentRequest | 200 AgentResult |
 | POST /applications/{id}/match | JSON object with one document_id UUID | 200 JobMatch |
 | POST /documents | Multipart field `file` | 201 Document after indexing |
 | GET /documents | List parameters | 200 Page of Document |
@@ -56,6 +57,31 @@ The match path takes a saved application ID and accepts only one document_id. Bo
 
 Upload accepts exactly one file and rejects extra fields, including owner IDs. A full quota returns 409 before embedding when visible at preflight. A race can still cause a 409 at the final database insert. Private database configuration or connection failures return 503. Upload and match allow three and ten attempts per user per minute respectively, with 60 and 30 second processing deadlines. See [retrieval and validation](rag.md).
 
+## Agent workflows
+
+Send an authenticated POST to `/api/v1/agents/run` with a confirmed nonanonymous session.
+
+```json
+{
+  "mode": "review",
+  "application_id": "d88c1809-01f8-4199-9816-465d19dd56f8",
+  "document_id": "1f8d131c-e650-4ed4-bd26-475ce42626b7"
+}
+```
+
+All modes require one application UUID. Career and review require one document UUID. Omit the document for interview and application. Unknown fields, invalid modes and invalid selections return 422. Missing or inaccessible records return 404 before any provider call.
+
+| mode | Returned sections | Maximum normal provider attempts |
+| --- | --- | --- |
+| career | career | 2 |
+| interview | interview | 1 |
+| application | application | 0 |
+| review | career, interview, application | 3 |
+
+The JSON object contains all three section keys, with null for unselected sections. Career uses the existing JobMatch schema. Interview contains technical and behavioural question strings and an objectives array. Application contains ordered steps and nullable deadline and interview_date fields. The trace array contains only agent, status (ok or insufficient_evidence) and integer duration_ms. Treat all strings as untrusted plain text. The dashboard clears previous output on a new run, application change, résumé selection change or sign-out. Only the review mode supplies Career findings to Interview for gap-specific questions.
+
+A weak retrieval can produce a successful review with no verified matches. See [execution rules](agents.md). A stale application returns 409. The endpoint shares the match limit of ten requests per user per minute, a 30-second deadline and the error envelope below. Provider or validation failures return 503 without partial sections. No history or tracker writes occur.
+
 ## Wire types
 
 - Document has `id, filename, created_at, chunk_count`. All listed documents are ready. Sanitize filename to a basename of at most 255 characters.
@@ -95,7 +121,7 @@ Every API failure uses the same envelope. Show the safe message and retain the r
 | 415 | unsupported_format |
 | 422 | invalid_input or unreadable_pdf |
 | 429 | rate_limited with Retry-After in seconds |
-| 503 | provider_unavailable, invalid_model_output or service_unavailable |
+| 503 | provider_configuration_conflict (resolve conflicting backend settings), provider_unavailable, invalid_model_output or service_unavailable |
 | 504 | deadline_exceeded |
 | 500 | internal_error without stack traces |
 

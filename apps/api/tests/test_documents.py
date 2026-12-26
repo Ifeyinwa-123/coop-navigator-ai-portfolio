@@ -70,6 +70,7 @@ def test_extract_overlap_and_page_numbers():
 
 @pytest.fixture
 def lab(monkeypatch):
+    monkeypatch.setattr(documents.rag_ai, "local_settings", lambda: {})
     env = dict(SUPABASE_URL="https://synthetic.invalid", SUPABASE_PUBLISHABLE_KEY="sb_publishable_test",
                OPENAI_API_KEY="synthetic-only", UPLOADS_ENABLED="true")
     for key, value in env.items():
@@ -112,7 +113,7 @@ def lab(monkeypatch):
             prompt = json.loads(user["content"])
             assert prompt["posting"] == JOB and "PRIVATE NOTE" not in user["content"]
             state.sources = prompt["sources"]
-            return reply({"choices": [{"message": {"content": json.dumps(state.findings)}}]})
+            return reply({"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(state.findings)}}]})
 
         assert request.url.host == "synthetic.invalid"
         name = request.headers["Authorization"].removeprefix("Bearer ")
