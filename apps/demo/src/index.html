@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Co-op Navigator AI · Harbour Labs demo</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./demo.js" defer></script>
+</head>
+<body>
+<svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="doc" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z M14 3v5h5 M9 12h6 M9 16h5"/></symbol>
+  <symbol id="chat" viewBox="0 0 24 24"><path d="M3 4h18v13H9l-6 4z M7 9h10 M7 12h6"/></symbol>
+  <symbol id="plan" viewBox="0 0 24 24"><path d="M3 6l2 2 4-4 M12 6h9 M3 16l2 2 4-4 M12 16h9"/></symbol>
+  <symbol id="date" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></symbol>
+</svg>
+<a class="skip" href="#workspace">Skip to preparation</a>
+<header>
+  <div class="wrap bar">
+    <div class="brand">
+      <svg aria-hidden="true" viewBox="0 0 40 40" width="38" height="38">
+        <rect width="40" height="40" rx="11" fill="var(--navy)"/>
+        <path d="M8 31 16 15 32 8 24 24Z" fill="var(--sky)"/>
+        <circle cx="20" cy="20" r="3" fill="var(--ink)"/>
+      </svg>Co-op Navigator AI
+    </div>
+    <nav aria-label="Project information">
+      <button data-dialog="architecture">Architecture</button>
+      <button data-dialog="about">About the project</button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <div class="notice"><strong>Recorded demo</strong><span>Results from a previous live integration test with fictional data. No AI calls are made here.</span></div>
+  <section class="hero" aria-labelledby="role">
+    <svg class="compass" aria-hidden="true" viewBox="0 0 320 240">
+      <defs><pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="1" fill="var(--sky)" opacity=".4"/></pattern></defs>
+      <rect width="320" height="240" fill="url(#grid)"/>
+      <g stroke="var(--sky)" opacity=".35" fill="none">
+        <circle cx="160" cy="120" r="48"/><circle cx="160" cy="120" r="78"/><circle cx="160" cy="120" r="109"/>
+        <path d="M160 0v240M10 120h300"/>
+      </g>
+      <path d="M12 201 Q80 145 160 120T291 29" stroke="var(--sky)" stroke-width="2" stroke-dasharray="4 6" fill="none"/>
+      <circle cx="12" cy="201" r="5" fill="var(--sky)"/><circle cx="291" cy="29" r="9" fill="var(--ink)" stroke="var(--sky)" stroke-width="2"/><circle cx="291" cy="29" r="3" fill="var(--sky)"/>
+      <path d="M106 174l35-73 73-35-35 73Z" fill="var(--surface)"/>
+      <path d="M141 101l73-35-35 73Z" fill="var(--sky)"/>
+      <circle cx="160" cy="120" r="9" fill="var(--ink)"/>
+    </svg>
+    <div class="meta"><span class="pill">Saved</span>Harbour Labs</div>
+    <h1 id="role">Software Testing Co-op</h1>
+    <div class="tools">
+      <span><svg class="icon" aria-hidden="true"><use href="#date"/></svg>Deadline · Jan 9, 2027</span>
+      <button data-dialog="posting">View posting</button>
+      <button data-dialog="resume"><svg class="icon" aria-hidden="true"><use href="#doc"/></svg>Sample résumé</button>
+    </div>
+  </section>
+  <div class="workspace" id="workspace" tabindex="-1">
+    <aside>
+      <section class="card menu" aria-labelledby="tools">
+        <h2 id="tools">Application preparation</h2>
+        <div class="choices" role="group" aria-label="Explore recorded results">
+          <button data-panel="career" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#doc"/></svg>Career review</button>
+          <button data-panel="interview" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#chat"/></svg>Interview prep</button>
+          <button data-panel="checklist" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#plan"/></svg>Checklist</button>
+        </div>
+      </section>
+      <details class="card trace" open>
+        <summary>Agent activity</summary>
+        <p>Recorded LangGraph trace</p>
+        <ol>
+          <li>Coordinator <span>0 ms</span></li>
+          <li>Career <span>3,479 ms</span></li>
+          <li>Interview <span>2,139 ms</span></li>
+          <li>Application <span>6 ms</span></li>
+        </ol>
+        <small>All four completed · 6.737 s including API overhead</small>
+      </details>
+    </aside>
+    <div class="card output">
+      <section id="career" aria-labelledby="career-title">
+        <p class="eyebrow">Career Agent · 01 / 03</p>
+        <h2 id="career-title" tabindex="-1">Career review</h2>
+        <p>How the sample résumé matches the Harbour Labs posting.</p>
+        <div class="pair">
+          <article class="verified">
+            <h3><svg class="icon" aria-hidden="true"><use href="#check"/></svg>Verified qualification</h3>
+            <strong>Python</strong>
+            <p>Required by the posting</p>
+            <details>
+              <summary>View citation · Page 2</summary>
+              <blockquote>“Built a Python test suite”</blockquote>
+              <button data-dialog="resume">Read the full passage</button>
+            </details>
+          </article>
+          <article class="gap">
+            <h3><span aria-hidden="true">?</span>Unverified skill</h3>
+            <strong>SQL</strong>
+            <p>Preferred by the posting</p>
+            <p>The résumé contains no evidence of SQL experience.</p>
+          </article>
+        </div>
+        <h3>AI recommendation</h3>
+        <p>For “Python required.”, highlight the example on page 2. Start with your action and add a verifiable outcome.</p>
+        <button class="next" data-next="interview">Explore interview prep <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+      </section>
+      <section id="interview" aria-labelledby="interview-title" hidden>
+        <p class="eyebrow">Interview Agent · 02 / 03</p>
+        <h2 id="interview-title" tabindex="-1">Interview preparation</h2>
+        <p>The Career Agent flagged SQL as unverified. The technical question asks how the student would use it.</p>
+        <article class="question"><h3>Technical question</h3>
+          <p>How would you use SQL to check whether data produced by a software test matches the expected results?</p></article>
+        <article class="question"><h3>Behavioural question</h3>
+          <p>How would you respond if you found a defect that could affect a release?</p></article>
+        <h3>Practice objectives</h3>
+        <ul>
+          <li>Practice writing SQL queries to validate test data.</li>
+          <li>Practice describing how you would report and prioritize a defect.</li>
+          <li>Practice explaining how Python can support software testing.</li>
+        </ul>
+        <button class="next" data-next="checklist">Open preparation checklist <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+      </section>
+      <section id="checklist" aria-labelledby="plan-title" hidden>
+        <p class="eyebrow">Application Agent · 03 / 03</p>
+        <h2 id="plan-title" tabindex="-1">Preparation checklist</h2>
+        <p>Try checking off the suggested steps. Progress resets on reload.</p>
+        <div class="meter"><output aria-live="polite">0 of 6 complete</output><progress max="6" value="0" aria-label="Checklist completion"></progress></div>
+        <ol class="tasks">
+          <li><label><input type="checkbox"><span>Review application materials before 2027-01-09.</span></label></li>
+          <li><label><input type="checkbox"><span>For “Python required.”, highlight the example on page 2. Start with your action and add a verifiable outcome.</span></label></li>
+          <li><label><input type="checkbox"><span>Practice without claiming experience: SQL preferred.</span></label></li>
+          <li><label><input type="checkbox"><span>Rehearse: Practice writing SQL queries to validate test data.</span></label></li>
+          <li><label><input type="checkbox"><span>Rehearse: Practice describing how you would report and prioritize a defect.</span></label></li>
+          <li><label><input type="checkbox"><span>Rehearse: Practice explaining how Python can support software testing.</span></label></li>
+        </ol>
+        <button id="reset" disabled>Reset checklist</button>
+      </section>
+    </div>
+  </div>
+</main>
+<footer class="wrap">Co-op Navigator AI · University co-ops &amp; internships</footer>
+<dialog id="resume" aria-labelledby="resume-title">
+  <button class="close" aria-label="Close résumé">×</button>
+  <p class="eyebrow">Fictional student · Two pages</p><h2 id="resume-title">Sample résumé</h2>
+  <h3>Page 1</h3><p>Fictional student - Campus arts volunteer. Organized a watercolor exhibit.</p>
+  <h3>Page 2</h3><p>Software project - <mark>Built a Python test suite</mark> for a co-op placement portal.</p>
+</dialog>
+<dialog id="posting" aria-labelledby="posting-title">
+  <button class="close" aria-label="Close posting">×</button>
+  <p class="eyebrow">Fictional posting · Harbour Labs</p><h2 id="posting-title">Software Testing Co-op</h2>
+  <p>Software testing co-op. Python required. SQL preferred.</p>
+  <p>Application deadline · January 9, 2027</p>
+</dialog>
+<dialog id="about" aria-labelledby="about-title">
+  <button class="close" aria-label="Close project information">×</button>
+  <p class="eyebrow">About the project</p><h2 id="about-title">Co-op Navigator AI</h2>
+  <p>A university internship assistant that connects job requirements to résumé evidence and turns skill gaps into interview practice.</p>
+  <h3>What you’re exploring</h3>
+  <p>This static portfolio shows selected results from one live browser integration test with two synthetic accounts. The original test checked access isolation, cited evidence and the four-agent workflow. The test records were deleted afterward.</p>
+  <p>This page has no login, uploads, analytics or live AI. The controls explore a recording. Your checklist stays in memory.</p>
+</dialog>
+<dialog id="architecture" aria-labelledby="architecture-title">
+  <button class="close" aria-label="Close architecture">×</button>
+  <p class="eyebrow">Architecture guide</p><h2 id="architecture-title">Inside the live application</h2>
+  <h3>1. Authenticate and select</h3>
+  <p>Next.js sends a verified student session to FastAPI. The API checks ownership of the selected application and document before invoking any models. Supabase row-level security isolates student records.</p>
+  <h3>2. Retrieve evidence</h3>
+  <p>A dedicated backend role stores extracted résumé chunks and embeddings in PostgreSQL. The Career Agent uses pgvector cosine search and checks citations against the selected passages.</p>
+  <h3>3. Prepare for the role</h3>
+  <p>LangGraph routes the full review through Career, Interview and Application. The Interview Agent receives verified skills and gaps. The Application Agent combines recommendations, objectives and tracker dates without another model call.</p>
+  <h3>4. Keep the student in control</h3>
+  <p>The workflow cannot submit or edit applications. This public demo contains only static text and local controls. The restricted system runs separately.</p>
+</dialog>
+</body>
+</html>

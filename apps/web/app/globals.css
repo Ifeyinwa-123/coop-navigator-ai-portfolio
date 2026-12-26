@@ -1,14 +1,60 @@
 @import "tailwindcss";
 
+:root {
+  --ink: #0F172A;
+  --navy: #1E3A5F;
+  --royal: #2563EB;
+  --sky: #38BDF8;
+  --canvas: #F1F5F9;
+  --surface: #FFFFFF;
+  --muted: #475569;
+  --line: #D8E1ED;
+  --field: #77869C;
+  --wash: #EFF6FF;
+  --positive: #166534;
+  --positive-bg: #F0FDF4;
+  --warning: #854D0E;
+  --warning-bg: #FFFBEB;
+  --danger: #991B1B;
+  --danger-bg: #FEF2F2;
+  --banner: linear-gradient(110deg, var(--ink), var(--navy) 78%, #214A80);
+  --elevation: 0 2px 4px #0F172A06, 0 8px 24px #1E3A5F06;
+  --font-ui: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-navy: var(--navy);
+  --color-royal: var(--royal);
+  --color-accent: var(--sky);
+  --color-white: var(--surface);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-wash: var(--wash);
+  --color-positive: var(--positive);
+  --color-positive-bg: var(--positive-bg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --shadow-panel: var(--elevation);
+}
+
 body {
-  font-family: "Segoe UI", Arial, sans-serif;
-  background: #f7f8f3;
-  color: #123733;
+  font-family: var(--font-ui);
+  background: var(--canvas);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
 }
-
-::selection { background: #c2f4b1; }
-
+h1, h2, h3 { text-wrap: balance; }
+header { color: var(--navy); }
+button:enabled, summary { cursor: pointer; }
+button, a { transition: background-color .15s, border-color .15s; }
+.banner { background: var(--banner); box-shadow: var(--elevation); }
+::selection { background: #BFDBFE; color: var(--ink); }
 :focus-visible {
-  outline: 3px solid #087469;
-  outline-offset: 5px;
+  outline: 3px solid var(--royal);
+  outline-offset: 3px;
 }
+.banner :focus-visible { outline-color: var(--sky); }
